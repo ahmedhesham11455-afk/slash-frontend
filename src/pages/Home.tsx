@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { Star, Users, Sparkles, Rocket } from "lucide-react";
+import { Star, Users, Sparkles, Rocket, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
@@ -12,6 +12,8 @@ function Home() {
   const [selectedSubject, setSelectedSubject] = useState("الرياضيات الفضائية");
   const [activeCourseIndex, setActiveCourseIndex] = useState(0);
   const [holdTimer, setHoldTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
+  const [currentPackageIndex, setCurrentPackageIndex] = useState(0);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const heroRef = useRef<HTMLDivElement>(null);
   
   const { scrollYProgress } = useScroll({
@@ -21,6 +23,12 @@ function Home() {
   
   const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
   const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8]);
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const courseImages = [
     "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop",
@@ -46,6 +54,49 @@ function Home() {
     { id: 5, title: "فيزياء المركبات الفضائية", grade: "ثالثة ثانوي", date: "يونيو 2025", students: 1560, image: "⚡", img: courseImages[4] },
     { id: 6, title: "كيمياء النجوم", grade: "ثانية ثانوي", date: "يونيو 2025", students: 890, image: "🧪", img: courseImages[5] },
   ]);
+
+  // ✅ بيانات الباقات (هتظهر في الصفحة الرئيسية)
+  const packagesData = [
+    {
+      id: 1,
+      title: "باقة العلمي علوم",
+      description: "باقة شاملة لطلاب علمي علوم تشمل جميع المواد الأساسية",
+      price: "999 جنيه",
+      oldPrice: "1499 جنيه",
+      discount: "33%",
+      subjects: 6,
+      duration: "6 شهور",
+      icon: "🔬",
+      image: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop",
+      features: ["6 مواد دراسية", "فيديوهات تعليمية", "امتحانات وتقييمات", "شهادة معتمدة"]
+    },
+    {
+      id: 2,
+      title: "باقة الأدبي",
+      description: "باقة شاملة لطلاب الأدبي تشمل جميع المواد الأدبية",
+      price: "799 جنيه",
+      oldPrice: "1199 جنيه",
+      discount: "33%",
+      subjects: 4,
+      duration: "6 شهور",
+      icon: "📖",
+      image: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=400&h=200&fit=crop",
+      features: ["4 مواد دراسية", "فيديوهات تعليمية", "امتحانات وتقييمات", "شهادة معتمدة"]
+    },
+    {
+      id: 3,
+      title: "باقة الشامل السنوية",
+      description: "باقة شاملة لكل المواد ولمدة عام كامل",
+      price: "1999 جنيه",
+      oldPrice: "2999 جنيه",
+      discount: "33%",
+      subjects: 12,
+      duration: "12 شهر",
+      icon: "🌟",
+      image: "https://images.unsplash.com/photo-1588072432836-f100ac4a6a1d?w=400&h=200&fit=crop",
+      features: ["12 مواد دراسية", "فيديوهات تعليمية", "امتحانات وتقييمات", "شهادة معتمدة", "مراجعات نهائية"]
+    },
+  ];
 
   const allSubjects = [
     { name: "الرياضيات الفضائية", grade: "الصف الثالث الثانوي", icon: "📐" },
@@ -122,22 +173,39 @@ function Home() {
     bg: "bg-gray-800",
     text: "text-gray-100",
     textSecondary: "text-gray-300",
+    textMuted: "text-gray-400",
     border: "border-purple-400/30",
+    glass: "bg-white/30 backdrop-blur-xl",
+    glassHover: "hover:bg-white/40",
+    price: "text-purple-600",
   };
 
   const darkModeColors = {
     bg: "bg-black",
     text: "text-white",
     textSecondary: "text-gray-300",
+    textMuted: "text-gray-400",
     border: "border-purple-500/30",
+    glass: "bg-purple-500/10 backdrop-blur-xl",
+    glassHover: "hover:bg-purple-500/20",
+    price: "text-purple-400",
   };
 
   const colors = isDark ? darkModeColors : lightModeColors;
+  const itemsPerView = windowWidth < 640 ? 1 : 3;
+  const totalSlides = Math.ceil(packagesData.length / itemsPerView);
+
+  // السكرول الأوتوماتيكي للباقات
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentPackageIndex((prev) => (prev + 1) % totalSlides);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [totalSlides]);
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden transition-colors duration-500 ${colors.bg}`}>
       
-      {/* الخلفية الفضائية */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         {stars.map((star) => (
           <motion.div
@@ -159,7 +227,7 @@ function Home() {
 
       <div className="h-24" />
 
-      {/* ===== HERO ===== */}
+      {/* HERO */}
       <div ref={heroRef} className="relative overflow-hidden">
         <motion.div style={{ opacity, scale }} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-32">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
@@ -202,22 +270,22 @@ function Home() {
         </motion.div>
       </div>
 
-      {/* ===== كورسات مقترحة (فيها زر مشاهدة الكل) ===== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
-        <div className="flex justify-between items-center mb-12">
-          <h2 className={`text-4xl md:text-5xl font-bold ${colors.text}`}>كورسات مقترحة</h2>
+      {/* كورسات مقترحة */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8 sm:mb-12">
+          <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold text-center sm:text-right ${colors.text}`}>كورسات مقترحة</h2>
           <Link to="/courses">
             <motion.button
               whileHover={{ scale: 1.05, x: -5 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all"
+              className="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all text-sm sm:text-base"
             >
-              <span className="text-base font-semibold">مشاهدة جميع الكورسات</span>
-              <Rocket className="w-5 h-5" />
+              <span className="font-semibold">مشاهدة جميع الكورسات</span>
+              <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
             </motion.button>
           </Link>
         </div>
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid lg:grid-cols-3 gap-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeCourseIndex}
@@ -230,33 +298,33 @@ function Home() {
             >
               <div className="absolute inset-0 bg-gradient-to-br from-purple-600/40 to-pink-600/40" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-              <div className="relative z-10 p-10 min-h-[400px] flex flex-col justify-end">
-                <div className="text-8xl mb-6">{courses[activeCourseIndex]?.image}</div>
-                <h3 className="text-3xl font-bold mb-3 text-white">{courses[activeCourseIndex]?.title}</h3>
-                <p className="text-lg text-white/80">{courses[activeCourseIndex]?.grade} • {courses[activeCourseIndex]?.date} • {courses[activeCourseIndex]?.students} طالب</p>
-                <button className="mt-6 px-8 py-3 rounded-full bg-purple-600 text-white font-semibold text-lg hover:bg-purple-700 transition shadow-lg shadow-purple-500/30 w-fit">
+              <div className="relative z-10 p-6 sm:p-10 min-h-[300px] sm:min-h-[400px] flex flex-col justify-end">
+                <div className="text-6xl sm:text-8xl mb-4 sm:mb-6">{courses[activeCourseIndex]?.image}</div>
+                <h3 className="text-2xl sm:text-3xl font-bold mb-2 sm:mb-3 text-white">{courses[activeCourseIndex]?.title}</h3>
+                <p className="text-base sm:text-lg text-white/80">{courses[activeCourseIndex]?.grade} • {courses[activeCourseIndex]?.date} • {courses[activeCourseIndex]?.students} طالب</p>
+                <button className="mt-4 sm:mt-6 px-6 sm:px-8 py-2 sm:py-3 rounded-full bg-purple-600 text-white font-semibold text-base sm:text-lg hover:bg-purple-700 transition shadow-lg shadow-purple-500/30 w-fit">
                   الدخول للكورس
                 </button>
               </div>
             </motion.div>
           </AnimatePresence>
-          <div className="space-y-5">
+          <div className="space-y-4 sm:space-y-5">
             {courses.map((course, index) => {
               if (index === activeCourseIndex) return null;
               return (
                 <motion.div
                   key={course.id}
-                  className={`p-5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border-purple-400/30 hover:border-purple-400"} transition-all cursor-pointer group`}
+                  className={`p-4 sm:p-5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border-purple-400/30 hover:border-purple-400"} transition-all cursor-pointer group`}
                   whileHover={{ x: -5 }}
                   onClick={() => handleSideCourseClick(index)}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="text-4xl group-hover:scale-110 transition-transform duration-300">{course.image}</div>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="text-3xl sm:text-4xl group-hover:scale-110 transition-transform duration-300">{course.image}</div>
                     <div>
-                      <h4 className={`text-lg font-semibold ${isDark ? "text-white group-hover:text-purple-400" : "text-gray-100 group-hover:text-purple-300"}`}>
+                      <h4 className={`text-base sm:text-lg font-semibold ${isDark ? "text-white group-hover:text-purple-400" : "text-gray-100 group-hover:text-purple-300"}`}>
                         {course.title}
                       </h4>
-                      <p className={isDark ? "text-gray-400 text-base" : "text-gray-300 text-base"}>{course.grade}</p>
+                      <p className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-300"}`}>{course.grade}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -266,66 +334,132 @@ function Home() {
         </div>
       </div>
 
-      {/* ===== جميع الكورسات (فيها زر مشاهدة الكل تاني) ===== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-40">
-        <div className="text-center mb-12">
-          <h2 className={`text-4xl md:text-5xl font-bold mb-4 ${colors.text}`}>جميع الكورسات</h2>
-          <p className={`text-lg ${colors.textSecondary}`}>اكتشف كل الكورسات المتاحة على منصة سلاش</p>
-          
-          {/* زر مشاهدة جميع الكورسات */}
-              <Link to="/courses">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="mt-4 flex items-center gap-2 px-6 py-3 rounded-full bg-purple-600 text-white font-semibold shadow-lg shadow-purple-500/30 hover:bg-purple-700 transition-all mx-auto"
-              >
-                <span>مشاهدة جميع الكورسات</span>
-                <Rocket className="w-5 h-5" />
-              </motion.button>
-            </Link>
-
+      {/* ✅ الباقات المقترحة - سيكشن جديد في الصفحة الرئيسية */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8 sm:mb-12">
+          <div className="text-center sm:text-right">
+            <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold ${colors.text}`}>🎁 باقات مجمعة</h2>
+            <p className={`text-sm ${colors.textMuted}`}>باقات مميزة من سلاش توفر لك أفضل العروض التعليمية</p>
+          </div>
+          <Link to="/packages">
+            <motion.button
+              whileHover={{ scale: 1.05, x: -5 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all text-sm sm:text-base"
+            >
+              <span className="font-semibold">مشاهدة جميع الباقات</span>
+              <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
+            </motion.button>
+          </Link>
         </div>
 
-        {/* فلاتر البحث */}
-        <div className="flex flex-wrap gap-4 justify-center mb-10">
-          <select className={`p-3 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {packagesData.map((pkg, index) => (
+            <motion.div
+              key={pkg.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              className={`group p-5 sm:p-6 rounded-2xl border ${colors.border} ${colors.glass} transition-all hover:border-purple-500 hover:shadow-2xl hover:shadow-purple-500/20`}
+            >
+              {/* أيقونة الباقة */}
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-3xl sm:text-4xl">{pkg.icon}</div>
+                <span className={`text-xs px-2 sm:px-3 py-1 rounded-full ${isDark ? "bg-purple-500/20 text-purple-400" : "bg-purple-200 text-purple-700"}`}>
+                  خصم {pkg.discount}
+                </span>
+              </div>
+
+              <h3 className={`text-lg sm:text-xl font-bold mb-1 ${colors.text}`}>{pkg.title}</h3>
+              <p className={`text-xs sm:text-sm ${colors.textMuted} mb-3 line-clamp-2`}>{pkg.description}</p>
+
+              {/* المميزات */}
+              <div className="flex flex-wrap gap-1 sm:gap-2 mb-3">
+                {pkg.features.slice(0, 3).map((feature, i) => (
+                  <span key={i} className={`text-[10px] sm:text-xs px-2 py-0.5 rounded-full ${isDark ? "bg-purple-500/10 text-purple-300" : "bg-purple-100 text-purple-600"}`}>
+                    ✓ {feature}
+                  </span>
+                ))}
+              </div>
+
+              {/* التفاصيل */}
+              <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm mb-3">
+                <span className={colors.textMuted}>📚 {pkg.subjects} مواد</span>
+                <span className={colors.textMuted}>⏱️ {pkg.duration}</span>
+              </div>
+
+              {/* السعر */}
+              <div className="flex items-end gap-2 mb-4">
+                <span className={`text-xl sm:text-2xl font-bold ${colors.price}`}>{pkg.price}</span>
+                <span className={`text-xs sm:text-sm ${colors.textMuted} line-through`}>{pkg.oldPrice}</span>
+              </div>
+
+              {/* زر */}
+              <Link to={`/checkout?package=${pkg.id}`}>
+                <button className="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm sm:text-base font-semibold hover:scale-105 transition-transform shadow-lg shadow-purple-500/30">
+                  اشترك الآن 🚀
+                </button>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* جميع الكورسات */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-40">
+        <div className="text-center mb-8 sm:mb-12">
+          <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 ${colors.text}`}>جميع الكورسات</h2>
+          <p className={`text-sm sm:text-base lg:text-lg ${colors.textSecondary}`}>اكتشف كل الكورسات المتاحة على منصة سلاش</p>
+          <Link to="/courses">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="mt-4 flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-purple-600 text-white font-semibold shadow-lg shadow-purple-500/30 hover:bg-purple-700 transition-all mx-auto text-sm sm:text-base"
+            >
+              <span>مشاهدة جميع الكورسات</span>
+              <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
+            </motion.button>
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap gap-2 sm:gap-4 justify-center mb-8 sm:mb-10">
+          <select className={`p-2 sm:p-3 rounded-xl border text-sm sm:text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
             <option>كل المدرسين</option>
             <option>أ. أحمد محمد</option>
             <option>أ. ياسمين عبدالله</option>
             <option>أ. محمود حسين</option>
             <option>أ. نورهان علي</option>
           </select>
-          <select className={`p-3 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
+          <select className={`p-2 sm:p-3 rounded-xl border text-sm sm:text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
             <option>كل الصفوف</option>
             <option>الصف الأول الثانوي</option>
             <option>الصف الثاني الثانوي</option>
             <option>الصف الثالث الثانوي</option>
           </select>
-          <select className={`p-3 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
+          <select className={`p-2 sm:p-3 rounded-xl border text-sm sm:text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"}`}>
             <option>كل المواد</option>
             <option>الرياضيات</option>
             <option>الفيزياء</option>
             <option>الكيمياء</option>
             <option>الأحياء</option>
           </select>
-          <button className="px-6 py-3 rounded-xl bg-purple-600 text-white font-medium hover:bg-purple-700 transition">
+          <button className="px-3 sm:px-6 py-2 sm:py-3 rounded-xl bg-purple-600 text-white font-medium hover:bg-purple-700 transition text-sm sm:text-base">
             بحث
           </button>
-          <button className="px-6 py-3 rounded-xl border border-purple-500 text-purple-400 hover:bg-purple-500/20 transition">
+          <button className="px-3 sm:px-6 py-2 sm:py-3 rounded-xl border border-purple-500 text-purple-400 hover:bg-purple-500/20 transition text-sm sm:text-base">
             مسح الكل
           </button>
         </div>
 
-        {/* شبكة الكورسات */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {courses.map((course) => (
-            <div key={course.id} className={`p-6 rounded-2xl border transition-all hover:-translate-y-2 ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-white/50 border-gray-200 hover:border-purple-300"}`}>
-              <div className="text-5xl mb-4">{course.image}</div>
-              <h3 className={`text-xl font-bold mb-2 ${isDark ? "text-white" : "text-gray-900"}`}>{course.title}</h3>
-              <p className={`text-sm mb-3 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{course.grade} • {course.date}</p>
+            <div key={course.id} className={`p-4 sm:p-6 rounded-2xl border transition-all hover:-translate-y-2 ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-white/50 border-gray-200 hover:border-purple-300"}`}>
+              <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">{course.image}</div>
+              <h3 className={`text-base sm:text-xl font-bold mb-2 ${isDark ? "text-white" : "text-gray-900"}`}>{course.title}</h3>
+              <p className={`text-xs sm:text-sm mb-2 sm:mb-3 ${isDark ? "text-gray-400" : "text-gray-500"}`}>{course.grade} • {course.date}</p>
               <div className="flex items-center justify-between">
-                <span className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}>{course.students} طالب</span>
-                <button className="px-4 py-2 rounded-full bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition">
+                <span className={`text-xs sm:text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}>{course.students} طالب</span>
+                <button className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-purple-600 text-white text-xs sm:text-sm font-semibold hover:bg-purple-700 transition">
                   الدخول
                 </button>
               </div>
@@ -334,14 +468,14 @@ function Home() {
         </div>
       </div>
 
-      {/* ===== المواد الدراسية ===== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-40">
-        <h2 className={`text-4xl md:text-5xl font-bold text-center mb-12 ${colors.text}`}>المواد الدراسية</h2>
-        <div className="flex flex-wrap gap-5 justify-center mb-10">
+      {/* المواد الدراسية */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-40">
+        <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold text-center mb-8 sm:mb-12 ${colors.text}`}>المواد الدراسية</h2>
+        <div className="flex flex-wrap gap-2 sm:gap-5 justify-center mb-8 sm:mb-10">
           <select
             value={selectedGrade}
             onChange={(e) => setSelectedGrade(e.target.value)}
-            className={`p-4 rounded-xl border text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"} focus:border-purple-500 focus:outline-none`}
+            className={`p-2 sm:p-4 rounded-xl border text-sm sm:text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"} focus:border-purple-500 focus:outline-none transition-all`}
           >
             <option>الصف الأول الثانوي</option>
             <option>الصف الثاني الثانوي</option>
@@ -350,7 +484,7 @@ function Home() {
           <select
             value={selectedSubject}
             onChange={(e) => setSelectedSubject(e.target.value)}
-            className={`p-4 rounded-xl border text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"} focus:border-purple-500 focus:outline-none`}
+            className={`p-2 sm:p-4 rounded-xl border text-sm sm:text-base ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white" : "bg-gray-700/50 border-purple-400/30 text-gray-100"} focus:border-purple-500 focus:outline-none transition-all`}
           >
             <option>الرياضيات الفضائية</option>
             <option>فيزياء الفضاء</option>
@@ -361,7 +495,7 @@ function Home() {
           </select>
           <button
             onClick={handleResetFilter}
-            className="px-6 py-4 rounded-xl border border-purple-500 text-purple-400 hover:bg-purple-500/20 transition text-base font-medium"
+            className="px-3 sm:px-6 py-2 sm:py-4 rounded-xl border border-purple-500 text-purple-400 hover:bg-purple-500/20 transition text-sm sm:text-base font-medium"
           >
             مسح الفلتر
           </button>
@@ -373,7 +507,7 @@ function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6"
+            className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"
           >
             {filteredSubjects.length > 0 ? (
               filteredSubjects.map((subject, index) => (
@@ -382,52 +516,54 @@ function Home() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.05 }}
-                  className={`p-6 rounded-xl border text-center transition-all cursor-pointer hover:scale-105 ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border-purple-400/30 hover:border-purple-400"}`}
+                  className={`p-4 sm:p-6 rounded-xl border text-center transition-all cursor-pointer hover:scale-105 ${isDark ? "bg-gray-900/50 border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border-purple-400/30 hover:border-purple-400"}`}
                 >
-                  <div className="text-5xl mb-3">{subject.icon}</div>
-                  <h4 className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-100"}`}>{subject.name}</h4>
+                  <div className="text-3xl sm:text-5xl mb-2 sm:mb-3">{subject.icon}</div>
+                  <h4 className={`text-sm sm:text-lg font-semibold ${isDark ? "text-white" : "text-gray-100"}`}>{subject.name}</h4>
                 </motion.div>
               ))
             ) : (
-              <div className="col-span-4 text-center text-gray-400 text-lg py-12">لا توجد مواد لهذا الصف الدراسي</div>
+              <div className="col-span-4 text-center text-gray-400 text-base sm:text-lg py-8 sm:py-12">لا توجد مواد لهذا الصف الدراسي</div>
             )}
           </motion.div>
         </AnimatePresence>
-        <div className="text-center mt-10">
-          <motion.button
-            whileHover={{ scale: 1.05, x: -5 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all mx-auto"
-          >
-            <span className="text-base font-semibold">مشاهدة المزيد من المواد</span>
-            <Rocket className="w-5 h-5" />
-          </motion.button>
+        <div className="text-center mt-8 sm:mt-10">
+          <Link to="/subjects">
+            <motion.button
+              whileHover={{ scale: 1.05, x: -5 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all mx-auto text-sm sm:text-base"
+            >
+              <span className="font-semibold">مشاهدة المزيد من المواد</span>
+              <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
+            </motion.button>
+          </Link>
         </div>
       </div>
 
-      {/* ===== ليه سلاش ===== */}
-      <div className="relative py-40 overflow-hidden">
+      {/* ليه سلاش */}
+      <div className="relative py-16 sm:py-24 lg:py-40 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-purple-900/20 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-16 items-center">
             <div className="text-right">
-              <h2 className={`text-5xl md:text-6xl font-bold mb-6 ${colors.text}`}>ليه سلاش؟</h2>
-              <p className={isDark ? "text-gray-400 text-xl" : "text-gray-300 text-xl"}>
+              <h2 className={`text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 ${colors.text}`}>ليه سلاش؟</h2>
+              <p className={`text-base sm:text-lg lg:text-xl ${isDark ? "text-gray-400" : "text-gray-300"}`}>
                 في سلاش، إحنا عارفين إن المذاكرة في الفضاء هدوء وتركيز. عشان كده وفرنالك تجربة تعليمية مختلفة وسهلة تخليك تتفوق بدون تعقيد!
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
               {whySlash.map((item, index) => (
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, scale: 0.9 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.1 }}
-                  className={`p-8 rounded-2xl transition-all ${isDark ? "bg-purple-500/10 border border-purple-500/30 hover:shadow-lg hover:shadow-purple-500/20" : "bg-purple-400/10 border border-purple-400/30 hover:shadow-lg hover:shadow-purple-400/20"}`}
+                  className={`p-6 sm:p-8 rounded-2xl transition-all ${isDark ? "bg-purple-500/10 border border-purple-500/30 hover:shadow-lg hover:shadow-purple-500/20" : "bg-purple-400/10 border border-purple-400/30 hover:shadow-lg hover:shadow-purple-400/20"}`}
                 >
-                  <div className="text-6xl mb-4">{item.icon}</div>
-                  <h3 className={`text-2xl font-bold mb-3 ${colors.text}`}>{item.title}</h3>
-                  <p className={isDark ? "text-gray-400 text-base" : "text-gray-300 text-base"}>{item.desc}</p>
+                  <div className="text-5xl sm:text-6xl mb-3 sm:mb-4">{item.icon}</div>
+                  <h3 className={`text-lg sm:text-2xl font-bold mb-2 sm:mb-3 ${colors.text}`}>{item.title}</h3>
+                  <p className={`text-sm sm:text-base ${isDark ? "text-gray-400" : "text-gray-300"}`}>{item.desc}</p>
                 </motion.div>
               ))}
             </div>
@@ -435,44 +571,46 @@ function Home() {
         </div>
       </div>
 
-      {/* ===== المدرسين ===== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-40">
-        <h2 className={`text-4xl md:text-5xl font-bold text-center mb-12 ${colors.text}`}>مدرسين محترفين</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      {/* المدرسين */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-40">
+        <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-bold text-center mb-8 sm:mb-12 ${colors.text}`}>مدرسين محترفين</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
           {teachers.map((teacher) => (
             <motion.div
               key={teacher.id}
               whileHover={{ y: -8 }}
-              className={`p-8 rounded-2xl text-center transition-all ${isDark ? "bg-gray-900/50 border border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border border-purple-400/30 hover:border-purple-400"}`}
+              className={`p-4 sm:p-8 rounded-2xl text-center transition-all ${isDark ? "bg-gray-900/50 border border-purple-500/30 hover:border-purple-500" : "bg-gray-700/50 border border-purple-400/30 hover:border-purple-400"}`}
             >
-              <div className="relative w-32 h-32 mx-auto mb-4">
+              <div className="relative w-20 h-20 sm:w-32 sm:h-32 mx-auto mb-3 sm:mb-4">
                 <img src={teacher.avatar} alt={teacher.name} className="w-full h-full rounded-full object-cover border-2 border-purple-500/30" />
                 <div className="absolute -inset-1 rounded-full border-2 border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.2)]" />
               </div>
-              <h3 className={`text-2xl font-bold mb-2 ${colors.text}`}>{teacher.name}</h3>
-              <p className="text-purple-400 text-lg">{teacher.subject}</p>
-              <div className="flex items-center justify-center gap-6 mt-4">
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <span className={isDark ? "text-gray-400 text-base" : "text-gray-300 text-base"}>{teacher.rating}</span>
+              <h3 className={`text-base sm:text-2xl font-bold mb-1 sm:mb-2 ${colors.text}`}>{teacher.name}</h3>
+              <p className="text-purple-400 text-sm sm:text-lg">{teacher.subject}</p>
+              <div className="flex items-center justify-center gap-3 sm:gap-6 mt-2 sm:mt-4">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 fill-yellow-500" />
+                  <span className={`text-xs sm:text-base ${isDark ? "text-gray-400" : "text-gray-300"}`}>{teacher.rating}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-purple-400" />
-                  <span className={isDark ? "text-gray-400 text-base" : "text-gray-300 text-base"}>{teacher.students}</span>
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400" />
+                  <span className={`text-xs sm:text-base ${isDark ? "text-gray-400" : "text-gray-300"}`}>{teacher.students}</span>
                 </div>
               </div>
             </motion.div>
           ))}
         </div>
-        <div className="text-center mt-10">
-          <motion.button
-            whileHover={{ scale: 1.05, x: -5 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all mx-auto"
-          >
-            <span className="text-base font-semibold">مشاهدة المزيد من الخبراء</span>
-            <Rocket className="w-5 h-5" />
-          </motion.button>
+        <div className="text-center mt-8 sm:mt-10">
+          <Link to="/teachers">
+            <motion.button
+              whileHover={{ scale: 1.05, x: -5 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 text-purple-400 hover:shadow-lg hover:shadow-purple-500/20 transition-all mx-auto text-sm sm:text-base"
+            >
+              <span className="font-semibold">مشاهدة المزيد من الخبراء</span>
+              <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
+            </motion.button>
+          </Link>
         </div>
       </div>
 

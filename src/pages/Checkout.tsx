@@ -1,61 +1,60 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import { Link, useLocation } from "react-router-dom";
 import { 
-  ChevronLeft, CreditCard, ShieldCheck, Wallet, 
-  Smartphone, CheckCircle, Lock, Gift,
-  Banknote, Clock, Building, Send, Copy, Check,
-  Zap, ArrowRight
+  ChevronLeft, ShieldCheck, Upload, Copy, Check, 
+  AlertCircle, Zap, Banknote, Wallet, Gift,
+  CheckCircle, Clock
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
 function Checkout() {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const type = searchParams.get('type') || 'course'; // course, package, subject
+  const id = searchParams.get('id') || '1';
+  
   const [isDark, setIsDark] = useState(true);
-  const [paymentType, setPaymentType] = useState<"instant" | "transfer">("instant");
   const [paymentMethod, setPaymentMethod] = useState("fawry");
-  const [couponCode, setCouponCode] = useState("");
-  const [isCouponApplied, setIsCouponApplied] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
-  const [cvv, setCvv] = useState("");
-  const [cardName, setCardName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [instapayEmail, setInstapayEmail] = useState("");
+  const [wePayNumber, setWePayNumber] = useState("");
 
-  const courseData = {
-    id: 1,
-    title: "ليلة الامتحان في اللغة الفرنسية - مسيو السويفي ❤️",
-    price: 299,
-    discount: 100,
-    finalPrice: 199,
+  // ✅ بيانات موحدة حسب النوع
+  const getItemData = () => {
+    if (type === 'package') {
+      const packages = {
+        1: { title: "باقة العلمي علوم", price: 999, oldPrice: 1499, icon: "🔬" },
+        2: { title: "باقة الأدبي", price: 799, oldPrice: 1199, icon: "📖" },
+        3: { title: "باقة الشامل السنوية", price: 1999, oldPrice: 2999, icon: "🌟" },
+      };
+      return packages[id as keyof typeof packages] || packages[1];
+    }
+    // course (افتراضي)
+    return {
+      title: "ليلة الامتحان في اللغة الفرنسية - مسيو السويفي ❤️",
+      price: 299,
+      oldPrice: 399,
+      icon: "📚"
+    };
   };
 
-  const handleApplyCoupon = () => {
-    if (couponCode === "SLASH50") {
-      setIsCouponApplied(true);
-    } else {
-      alert("كود الخصم غير صحيح");
-    }
+  const item = getItemData();
+  const finalPrice = Math.round((item.price || 0) * 0.7);
+  const isPackage = type === 'package';
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsProcessing(true);
-    
-    // محاكاة معالجة الدفع
-    setTimeout(() => {
-      setIsProcessing(false);
-      setShowReceipt(true);
-      console.log("تم الدفع بنجاح");
-    }, 2000);
-  };
-
-  const formatCardNumber = (value: string) => {
-    const v = value.replace(/\s/g, "").replace(/(.{4})/g, "$1 ").trim();
-    return v;
+    setShowReceipt(true);
+    console.log("تم الدفع بنجاح");
   };
 
   const lightModeColors = {
@@ -65,7 +64,6 @@ function Checkout() {
     textMuted: "text-gray-400",
     border: "border-purple-400/30",
     glass: "bg-white/30 backdrop-blur-xl",
-    glassHover: "hover:bg-white/40",
     cardBg: "bg-white/95",
     price: "text-purple-600",
   };
@@ -77,12 +75,17 @@ function Checkout() {
     textMuted: "text-gray-400",
     border: "border-purple-500/30",
     glass: "bg-purple-500/10 backdrop-blur-xl",
-    glassHover: "hover:bg-purple-500/20",
     cardBg: "bg-slate-950/95",
     price: "text-purple-400",
   };
 
   const colors = isDark ? darkModeColors : lightModeColors;
+
+  const paymentMethods = [
+    { id: "fawry", label: "فوري", icon: Zap, desc: "الدفع عبر تطبيق فوري" },
+    { id: "instapay", label: "إنستا باي", icon: Banknote, desc: "الدفع عبر إنستا باي" },
+    { id: "wepay", label: "محفظة We Pay", icon: Wallet, desc: "الدفع عبر محفظة We Pay" },
+  ];
 
   return (
     <div className={`relative min-h-screen overflow-x-hidden transition-colors duration-500 ${colors.bg} rtl`} dir="rtl">
@@ -96,114 +99,70 @@ function Checkout() {
       <div className="h-24" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Link to="/course/1">
+        
+        <Link to={isPackage ? "/packages" : "/courses"}>
           <motion.button
             whileHover={{ x: 5 }}
             className={`flex items-center gap-2 text-sm ${colors.textMuted} hover:text-purple-400 transition-colors mb-6`}
           >
             <ChevronLeft className="w-4 h-4 rotate-180" />
-            <span>رجوع إلى الكورس</span>
+            <span>رجوع</span>
           </motion.button>
         </Link>
 
         {!showReceipt ? (
           <div className="grid lg:grid-cols-3 gap-8">
             
-            {/* نموذج الدفع */}
             <div className="lg:col-span-2">
-              <div className={`rounded-2xl border ${colors.border} ${colors.glass} p-6`}>
-                <h1 className={`text-2xl md:text-3xl font-bold mb-2 ${colors.text}`}>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`rounded-2xl border ${colors.border} ${colors.glass} p-6 sm:p-8`}
+              >
+                <h1 className={`text-2xl sm:text-3xl font-bold mb-2 ${colors.text}`}>
                   💳 إتمام الدفع
                 </h1>
                 <p className={`text-sm ${colors.textMuted} mb-6`}>
                   اختر طريقة الدفع المناسبة لك
                 </p>
 
-                {/* اختيار نوع الدفع */}
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <button
-                    onClick={() => setPaymentType("instant")}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      paymentType === "instant"
-                        ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"
-                        : colors.border
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Zap className={`w-5 h-5 ${paymentType === "instant" ? "text-purple-400" : colors.textMuted}`} />
-                      <div className="text-right">
-                        <p className={`text-sm font-bold ${paymentType === "instant" ? colors.text : colors.textMuted}`}>
-                          دفع فوري
-                        </p>
-                        <p className={`text-xs ${colors.textMuted}`}>بطاقة / فوري</p>
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => setPaymentType("transfer")}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      paymentType === "transfer"
-                        ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"
-                        : colors.border
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Clock className={`w-5 h-5 ${paymentType === "transfer" ? "text-purple-400" : colors.textMuted}`} />
-                      <div className="text-right">
-                        <p className={`text-sm font-bold ${paymentType === "transfer" ? colors.text : colors.textMuted}`}>
-                          تحويل كاش
-                        </p>
-                        <p className={`text-xs ${colors.textMuted}`}>تفعيل يدوي</p>
-                      </div>
-                    </div>
-                  </button>
-                </div>
-
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* طرق الدفع الفوري */}
-                  {paymentType === "instant" && (
-                    <div>
-                      <label className={`block text-sm font-medium mb-3 ${colors.textSecondary}`}>
-                        اختر طريقة الدفع
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {[
-                          { id: "fawry", label: "فوري", icon: Zap },
-                          { id: "card", label: "بطاقة ائتمان", icon: CreditCard },
-                          { id: "vodafone", label: "فودافون كاش", icon: Smartphone },
-                          { id: "instapay", label: "إنستا باي", icon: Banknote },
-                        ].map((method) => (
-                          <button
-                            key={method.id}
-                            type="button"
-                            onClick={() => setPaymentMethod(method.id)}
-                            className={`p-3 rounded-xl border transition-all ${
-                              paymentMethod === method.id
-                                ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"
-                                : `${colors.border} ${colors.glassHover}`
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <method.icon className={`w-5 h-5 ${paymentMethod === method.id ? "text-purple-400" : colors.textMuted}`} />
-                              <span className={`text-sm font-medium ${paymentMethod === method.id ? colors.text : colors.textMuted}`}>
-                                {method.label}
-                              </span>
-                              {paymentMethod === method.id && (
-                                <CheckCircle className="w-4 h-4 text-green-400 mr-auto" />
-                              )}
-                            </div>
-                          </button>
-                        ))}
-                      </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-3 ${colors.textSecondary}`}>
+                      اختر طريقة الدفع
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {paymentMethods.map((method) => (
+                        <button
+                          key={method.id}
+                          type="button"
+                          onClick={() => setPaymentMethod(method.id)}
+                          className={`p-4 rounded-xl border-2 transition-all ${
+                            paymentMethod === method.id
+                              ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"
+                              : colors.border
+                          }`}
+                        >
+                          <div className="flex flex-col items-center gap-2">
+                            <method.icon className={`w-8 h-8 ${paymentMethod === method.id ? "text-purple-400" : colors.textMuted}`} />
+                            <span className={`text-sm font-bold ${paymentMethod === method.id ? colors.text : colors.textMuted}`}>
+                              {method.label}
+                            </span>
+                            <span className={`text-xs ${colors.textMuted}`}>{method.desc}</span>
+                            {paymentMethod === method.id && (
+                              <CheckCircle className="w-4 h-4 text-green-400" />
+                            )}
+                          </div>
+                        </button>
+                      ))}
                     </div>
-                  )}
+                  </div>
 
-                  {/* تفاصيل الدفع الفوري */}
-                  {paymentType === "instant" && paymentMethod === "fawry" && (
+                  {paymentMethod === "fawry" && (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className={`p-4 rounded-xl border ${colors.border}`}
+                      className={`p-4 rounded-xl border ${colors.border} ${colors.glass}`}
                     >
                       <div className="flex items-center gap-3 mb-3">
                         <ShieldCheck className="w-5 h-5 text-green-400" />
@@ -214,190 +173,73 @@ function Checkout() {
                         <span>سيتم تأكيد الدفع خلال دقائق</span>
                       </div>
                       <button
-                        type="button"
+                        type="submit"
                         className="w-full mt-3 py-3 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition flex items-center justify-center gap-2"
-                        onClick={handleSubmit}
                       >
-                        <Send className="w-5 h-5" />
+                        <Zap className="w-5 h-5" />
                         الدفع عبر فوري
                       </button>
                     </motion.div>
                   )}
 
-                  {paymentType === "instant" && paymentMethod === "card" && (
+                  {paymentMethod === "instapay" && (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="space-y-4"
+                      className={`p-4 rounded-xl border ${colors.border} ${colors.glass}`}
                     >
-                      <div>
-                        <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                          رقم البطاقة
-                        </label>
-                        <input
-                          type="text"
-                          value={cardNumber}
-                          onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                          placeholder="1234 5678 9012 3456"
-                          maxLength={19}
-                          className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
-                          required
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                            تاريخ الانتهاء
-                          </label>
-                          <input
-                            type="text"
-                            value={expiryDate}
-                            onChange={(e) => setExpiryDate(e.target.value)}
-                            placeholder="MM/YY"
-                            maxLength={5}
-                            className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                            CVV
-                          </label>
-                          <input
-                            type="text"
-                            value={cvv}
-                            onChange={(e) => setCvv(e.target.value)}
-                            placeholder="123"
-                            maxLength={4}
-                            className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
-                            required
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                          اسم صاحب البطاقة
-                        </label>
-                        <input
-                          type="text"
-                          value={cardName}
-                          onChange={(e) => setCardName(e.target.value)}
-                          placeholder="Ahmed Mohamed"
-                          className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
-                          required
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {paymentType === "instant" && (paymentMethod === "vodafone" || paymentMethod === "instapay") && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                    >
-                      <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                        {paymentMethod === "vodafone" ? "رقم الهاتف" : "البريد الإلكتروني"}
-                      </label>
+                      <p className={`text-sm ${colors.textMuted} mb-3`}>
+                        أدخل بريدك الإلكتروني المرتبط بـ إنستا باي
+                      </p>
                       <input
-                        type={paymentMethod === "vodafone" ? "tel" : "email"}
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder={paymentMethod === "vodafone" ? "0123456789" : "email@example.com"}
-                        className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
+                        type="email"
+                        value={instapayEmail}
+                        onChange={(e) => setInstapayEmail(e.target.value)}
+                        placeholder="email@example.com"
+                        className={`w-full p-3 rounded-xl border ${isDark ? "bg-gray-800 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-200 border-gray-300 text-gray-900 placeholder-gray-400"} focus:outline-none focus:border-purple-500 transition`}
                         required
                       />
+                      <button
+                        type="submit"
+                        className="w-full mt-3 py-3 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition flex items-center justify-center gap-2"
+                      >
+                        <Banknote className="w-5 h-5" />
+                        الدفع عبر إنستا باي
+                      </button>
                     </motion.div>
                   )}
 
-                  {/* التحويل الكاش */}
-                  {paymentType === "transfer" && (
+                  {paymentMethod === "wepay" && (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="space-y-4"
+                      className={`p-4 rounded-xl border ${colors.border} ${colors.glass}`}
                     >
-                      <div className={`p-4 rounded-xl border ${colors.border}`}>
-                        <h3 className={`text-sm font-bold mb-3 ${colors.text}`}>بيانات التحويل</h3>
-                        <div className="space-y-3 text-sm">
-                          <div className="flex justify-between">
-                            <span className={colors.textMuted}>البنك:</span>
-                            <span className={colors.text}>البنك الأهلي المصري</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className={colors.textMuted}>اسم الحساب:</span>
-                            <span className={colors.text}>SLASH Platform</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className={colors.textMuted}>رقم الحساب:</span>
-                            <span className={colors.text}>1234567890</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className={colors.textMuted}>المبلغ:</span>
-                            <span className={`font-bold ${colors.price}`}>{courseData.finalPrice} جنيه</span>
-                          </div>
-                        </div>
+                      <p className={`text-sm ${colors.textMuted} mb-3`}>
+                        أدخل رقم محفظة We Pay الخاصة بك
+                      </p>
+                      <input
+                        type="text"
+                        value={wePayNumber}
+                        onChange={(e) => setWePayNumber(e.target.value)}
+                        placeholder="01028571502"
+                        className={`w-full p-3 rounded-xl border ${isDark ? "bg-gray-800 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-200 border-gray-300 text-gray-900 placeholder-gray-400"} focus:outline-none focus:border-purple-500 transition`}
+                        required
+                      />
+                      <div className={`mt-3 p-3 rounded-xl ${isDark ? "bg-yellow-500/10 border border-yellow-500/20" : "bg-yellow-100/50 border border-yellow-200"} flex items-center gap-2`}>
+                        <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                        <p className={`text-xs ${colors.textMuted}`}>سيتم خصم المبلغ من محفظة We Pay الخاصة بك</p>
                       </div>
-
-                      <div className={`p-4 rounded-xl border ${colors.border}`}>
-                        <h3 className={`text-sm font-bold mb-3 ${colors.text}`}>طرق التحويل</h3>
-                        <div className="grid grid-cols-2 gap-3">
-                          {[
-                            { id: "vodafone", label: "فودافون كاش", icon: Smartphone },
-                            { id: "orange", label: "أورنج كاش", icon: Smartphone },
-                            { id: "bank", label: "تحويل بنكي", icon: Building },
-                          ].map((method) => (
-                            <button
-                              key={method.id}
-                              type="button"
-                              onClick={() => setPaymentMethod(method.id)}
-                              className={`p-3 rounded-xl border transition-all ${
-                                paymentMethod === method.id
-                                  ? "border-purple-500 bg-purple-500/10"
-                                  : colors.border
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <method.icon className={`w-4 h-4 ${paymentMethod === method.id ? "text-purple-400" : colors.textMuted}`} />
-                                <span className={`text-xs ${paymentMethod === method.id ? colors.text : colors.textMuted}`}>
-                                  {method.label}
-                                </span>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                        <div className="mt-3">
-                          <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                            رقم المحفظة / الحساب
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="0123456789"
-                            className={`w-full p-3.5 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
-                            required
-                          />
-                        </div>
-                        <div className="mt-3">
-                          <label className={`block text-sm font-medium mb-1.5 ${colors.textSecondary}`}>
-                            إيصال التحويل (صورة)
-                          </label>
-                          <div className={`border-2 border-dashed ${colors.border} rounded-xl p-6 text-center hover:border-purple-500 transition cursor-pointer`}>
-                            <Upload className="w-8 h-8 text-purple-400 mx-auto mb-2" />
-                            <p className={`text-sm ${colors.textMuted}`}>اضغط لرفع صورة الإيصال</p>
-                            <p className={`text-xs ${colors.textMuted}`}>jpg, png, pdf</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className={`p-4 rounded-xl border ${colors.border} bg-yellow-500/10`}>
-                        <p className={`text-sm ${colors.textMuted} flex items-center gap-2`}>
-                          <Clock className="w-4 h-4 text-yellow-500" />
-                          سيتم تفعيل اشتراكك خلال 24 ساعة بعد تأكيد التحويل
-                        </p>
-                      </div>
+                      <button
+                        type="submit"
+                        className="w-full mt-3 py-3 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition flex items-center justify-center gap-2"
+                      >
+                        <Wallet className="w-5 h-5" />
+                        الدفع عبر محفظة We Pay
+                      </button>
                     </motion.div>
                   )}
 
-                  {/* كود الخصم */}
                   <div className={`p-4 rounded-xl border ${colors.border}`}>
                     <div className="flex items-center gap-2 mb-2">
                       <Gift className="w-5 h-5 text-purple-400" />
@@ -406,75 +248,62 @@ function Checkout() {
                     <div className="flex gap-3">
                       <input
                         type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
                         placeholder="أدخل الكود"
-                        className={`flex-1 p-3 rounded-xl border ${isDark ? "bg-gray-900/50 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-700/50 border-purple-400/30 text-gray-100 placeholder-gray-400"} focus:border-purple-500 focus:outline-none transition-all`}
+                        className={`flex-1 p-3 rounded-xl border ${isDark ? "bg-gray-800 border-purple-500/30 text-white placeholder-gray-500" : "bg-gray-200 border-gray-300 text-gray-900 placeholder-gray-400"} focus:outline-none focus:border-purple-500 transition`}
                       />
                       <button
                         type="button"
-                        onClick={handleApplyCoupon}
                         className="px-4 py-3 rounded-xl bg-purple-600 text-white font-medium hover:bg-purple-700 transition"
                       >
                         تطبيق
                       </button>
                     </div>
-                    {isCouponApplied && (
-                      <p className={`text-sm text-green-400 mt-2 flex items-center gap-2`}>
-                        <CheckCircle className="w-4 h-4" />
-                        تم تطبيق الخصم بنجاح
-                      </p>
-                    )}
                   </div>
 
                   <button
                     type="submit"
-                    disabled={isProcessing}
-                    className={`w-full py-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-lg transition-all ${
-                      isProcessing ? "opacity-50 cursor-not-allowed" : "hover:scale-105 shadow-lg shadow-purple-500/30"
-                    }`}
+                    className="w-full py-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-lg transition-all hover:scale-105 shadow-lg shadow-purple-500/30"
                   >
-                    {isProcessing ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        جاري معالجة الدفع...
-                      </span>
-                    ) : (
-                      "تأكيد الدفع 🚀"
-                    )}
+                    تأكيد الدفع 🚀
                   </button>
                 </form>
-              </div>
+              </motion.div>
             </div>
 
             {/* ملخص الطلب */}
             <div>
-              <div className={`sticky top-24 rounded-2xl border ${colors.border} ${colors.glass} p-6 shadow-xl`}>
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className={`sticky top-24 rounded-2xl border ${colors.border} ${colors.glass} p-6 shadow-xl`}
+              >
                 <h3 className={`text-lg font-bold mb-4 ${colors.text}`}>📋 ملخص الطلب</h3>
                 
                 <div className="space-y-3 text-sm">
                   <div>
-                    <p className={`text-sm ${colors.textMuted}`}>الكورس</p>
-                    <p className={`font-medium ${colors.text}`}>{courseData.title}</p>
+                    <p className={`text-sm ${colors.textMuted}`}>
+                      {isPackage ? 'الباقة' : 'الكورس'}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">{item.icon}</span>
+                      <p className={`font-medium ${colors.text}`}>{item.title}</p>
+                    </div>
                   </div>
                   <div className="flex justify-between">
                     <span className={colors.textMuted}>السعر</span>
-                    <span className={colors.text}>{courseData.price} جنيه</span>
+                    <span className={colors.text}>{item.price} جنيه</span>
                   </div>
-                  {isCouponApplied && (
+                  {item.oldPrice && (
                     <div className="flex justify-between text-green-400">
                       <span>الخصم</span>
-                      <span>- {courseData.discount} جنيه</span>
+                      <span>- {item.price - finalPrice} جنيه</span>
                     </div>
                   )}
                   <div className={`border-t ${colors.border} pt-3`}>
                     <div className="flex justify-between">
                       <span className={`font-bold ${colors.text}`}>الإجمالي</span>
                       <span className={`text-xl font-bold ${colors.price}`}>
-                        {isCouponApplied ? courseData.finalPrice : courseData.price} جنيه
+                        {finalPrice} جنيه
                       </span>
                     </div>
                   </div>
@@ -486,11 +315,10 @@ function Checkout() {
                     <span>مدفوعات آمنة ومشفرة</span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         ) : (
-          // صفحة نجاح الدفع
           <div className={`max-w-2xl mx-auto text-center py-12`}>
             <motion.div
               initial={{ scale: 0 }}
@@ -503,15 +331,12 @@ function Checkout() {
             </motion.div>
             <h2 className={`text-3xl font-bold mb-3 ${colors.text}`}>تم الدفع بنجاح! 🎉</h2>
             <p className={`${colors.textMuted} mb-6`}>
-              {paymentType === "instant" 
-                ? "تم تأكيد اشتراكك في الكورس، يمكنك الآن البدء في المذاكرة"
-                : "تم استلام طلب التحويل الخاص بك، سيتم تفعيل اشتراكك خلال 24 ساعة"
-              }
+              تم تأكيد اشتراكك في {isPackage ? 'الباقة' : 'الكورس'}، يمكنك الآن البدء في المذاكرة
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <Link to={`/course/${courseData.id}`}>
+              <Link to={isPackage ? "/packages" : "/courses"}>
                 <button className="px-6 py-3 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition">
-                  الذهاب للكورس
+                  العودة
                 </button>
               </Link>
               <Link to="/">
